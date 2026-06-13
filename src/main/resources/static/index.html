@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yaksh URL Shortener</title>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 32px;
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 32px;
+    }
+
+    p {
+      color: #cbd5e1;
+      margin-bottom: 24px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+      margin-bottom: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    .result {
+      margin-top: 24px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.75);
+      border-radius: 12px;
+      display: none;
+    }
+
+    .result a {
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    .error {
+      margin-top: 16px;
+      color: #f87171;
+      display: none;
+    }
+
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>URL Shortener</h1>
+    <p>Enter a long URL and generate a short link instantly.</p>
+
+    <input
+      id="originalUrl"
+      type="url"
+      placeholder="https://www.example.com"
+    />
+
+    <input
+      id="customAlias"
+      type="text"
+      placeholder="Custom alias optional, e.g. github"
+    />
+
+    <button onclick="shortenUrl()">Shorten URL</button>
+
+    <div id="error" class="error"></div>
+
+    <div id="result" class="result">
+      <p><strong>Short URL:</strong></p>
+      <a id="shortUrl" href="#" target="_blank"></a>
+
+      <p style="margin-top: 16px;"><strong>Original URL:</strong></p>
+      <span id="originalUrlText"></span>
+    </div>
+
+    <div class="footer">
+      Developed by Yaksh
+    </div>
+  </div>
+
+  <script>
+    async function shortenUrl() {
+      const originalUrl = document.getElementById("originalUrl").value.trim();
+      const customAlias = document.getElementById("customAlias").value.trim();
+
+      const errorDiv = document.getElementById("error");
+      const resultDiv = document.getElementById("result");
+
+      errorDiv.style.display = "none";
+      resultDiv.style.display = "none";
+
+      if (!originalUrl) {
+        errorDiv.textContent = "Please enter a URL.";
+        errorDiv.style.display = "block";
+        return;
+      }
+
+      try {
+        const body = {
+          originalUrl: originalUrl
+        };
+
+        if (customAlias) {
+          body.customAlias = customAlias;
+        }
+
+        const response = await fetch("/api/urls", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          errorDiv.textContent = data.error || "Something went wrong.";
+          errorDiv.style.display = "block";
+          return;
+        }
+
+        const shortUrlLink = document.getElementById("shortUrl");
+        const originalUrlText = document.getElementById("originalUrlText");
+
+        shortUrlLink.textContent = data.shortUrl;
+        shortUrlLink.href = data.shortUrl;
+        originalUrlText.textContent = data.originalUrl;
+
+        resultDiv.style.display = "block";
+      } catch (error) {
+        errorDiv.textContent = "Failed to connect to server.";
+        errorDiv.style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>
